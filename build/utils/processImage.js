@@ -9,6 +9,14 @@ const path_1 = __importDefault(require("path"));
 const fs_extra_1 = __importDefault(require("fs-extra"));
 const imagesPath = path_1.default.join(__dirname, "../../assets");
 const processImage = async (filename, width, height, format) => {
+    if (!filename)
+        return null;
+    if (!width || !height)
+        return null;
+    if (width <= 0 || height <= 0)
+        return null; // 👈 new check
+    if (!format)
+        return null;
     try {
         const inputPath = path_1.default.join(imagesPath, filename);
         if (!fs_extra_1.default.existsSync(inputPath)) {
@@ -16,7 +24,7 @@ const processImage = async (filename, width, height, format) => {
             return null;
         }
         // ✅ Check if the processed image already exists
-        const outputFileName = `${path_1.default.parse(filename).name}-${width}x${height}`;
+        const outputFileName = `${path_1.default.parse(filename).name}`;
         const outputPath = path_1.default.join(imagesPath, outputFileName);
         if (fs_extra_1.default.existsSync(outputPath)) {
             console.log(`✅ Cached image found: ${outputFileName}`);
@@ -26,7 +34,7 @@ const processImage = async (filename, width, height, format) => {
         console.log(`🛠️ Processing image: ${filename}`);
         await (0, sharp_1.default)(inputPath)
             .resize(width, height)
-            .toFormat("jpg")
+            .toFormat(format)
             .toFile(outputPath);
         console.log(`✅ Image processed: ${outputFileName}`);
         return outputFileName;

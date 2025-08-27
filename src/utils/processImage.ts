@@ -10,6 +10,11 @@ export const processImage = async (
   height: number,
   format: string,
 ): Promise<string | null> => {
+  if (!filename) return null;
+  if (!width || !height) return null;
+  if (width <= 0 || height <= 0) return null; // 👈 new check
+  if (!format) return null;
+
   try {
     const inputPath = path.join(imagesPath, filename);
 
@@ -19,7 +24,7 @@ export const processImage = async (
     }
 
     // ✅ Check if the processed image already exists
-    const outputFileName = `${path.parse(filename).name}-${width}x${height}`;
+    const outputFileName = `${path.parse(filename).name}`;
     const outputPath = path.join(imagesPath, outputFileName);
 
     if (fs.existsSync(outputPath)) {
@@ -31,7 +36,7 @@ export const processImage = async (
     console.log(`🛠️ Processing image: ${filename}`);
     await sharp(inputPath)
       .resize(width, height)
-      .toFormat("jpg")
+      .toFormat(format as keyof sharp.FormatEnum)
       .toFile(outputPath);
 
     console.log(`✅ Image processed: ${outputFileName}`);

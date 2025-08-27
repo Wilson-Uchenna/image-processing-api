@@ -31,7 +31,7 @@ describe("Image Processing API", () => {
         }
     });
     afterAll(async () => {
-        const processedFilePath = path_1.default.join(thumbsPath, `${testImage}-${width}x${height}.${format}`);
+        const processedFilePath = path_1.default.join(thumbsPath, `${testImage}`);
         if (await fs_extra_1.default.pathExists(processedFilePath)) {
             await fs_extra_1.default.remove(processedFilePath);
         }
@@ -39,7 +39,7 @@ describe("Image Processing API", () => {
     it("should return 400 if missing query parameters", async () => {
         const res = await (0, supertest_1.default)(index_1.default).get(`/api/processimage/${testImage}`);
         expect(res.status).toBe(400);
-        expect(res.body).toEqual({ error: "Missing query parameters" });
+        expect(res.body).toEqual({ error: "Missing width or height parameter" });
     });
     it("should process an image and return the file", async () => {
         const res = await (0, supertest_1.default)(index_1.default).get(`/api/processimage/${testImage}?width=${width}&height=${height}&format=${format}`);
@@ -54,17 +54,34 @@ describe("Image Processing API", () => {
     });
 });
 describe("Direct function call to processImageRequest", () => {
-    const testFilePath = "../assets/fjord.jpg"; // make sure this exists
-    const testThumbPath = "../../thumbs/fjord_test.jpg";
+    const validFilePath = "fjord.jpg"; // make sure this exists
     const testWidth = 250;
     const testHeight = 250;
+    const format = "jpg";
+    let outputFilePath;
+    beforeEach(() => {
+        // 👇 build the correct expected output path
+        outputFilePath = path_1.default.resolve(__dirname, "../../thumbs", `${path_1.default.parse(validFilePath).name}.${format}`);
+    });
     afterEach(async () => {
-        if (await fs_extra_1.default.pathExists(testThumbPath)) {
-            await fs_extra_1.default.remove(testThumbPath);
+        if (await fs_extra_1.default.pathExists(outputFilePath)) {
+            await fs_extra_1.default.remove(outputFilePath);
         }
     });
     it("should process the image without throwing an error", async () => {
-        await expectAsync((0, processImage_1.processImage)(testFilePath, testWidth, testHeight, testThumbPath)).toBeResolved();
+        const result = await (0, processImage_1.processImage)(validFilePath, testWidth, testHeight, "jpg");
+        console.log("Result from processImage:", result); // 👈 log the return value
+        await expectAsync(Promise.resolve(result)).toBeResolved(); // ensures it didn't throw
+        expect(await fs_extra_1.default.pathExists(outputFilePath)).toBeTrue(); // ensures file exists
+    });
+    it("should return null when processing a non-existent image", async () => {
+        const invalidFilePath = path_1.default.resolve(__dirname, "../assets/does_not_exist.jpg");
+        const result = await (0, processImage_1.processImage)(invalidFilePath, testWidth, testHeight, "jpg");
+        expect(result).toBeNull(); // 👈 expected behavior on failure
+    });
+    it("should return null when given invalid dimensions", async () => {
+        const result = await (0, processImage_1.processImage)(validFilePath, -100, -50, "jpg");
+        expect(result).toBeNull();
     });
 });
 //# sourceMappingURL=imageProcessSpec.js.map
